@@ -27,8 +27,9 @@ hr{border:0;border-top:1px solid #2a2a2a;margin:10px 0}
 .li{display:flex;align-items:center;background:var(--i);border-radius:8px;padding:8px 12px}.li>div{flex:1}.li small{display:block}.li .x{background:none;font-size:18px}
 .big{font-size:56px;font-weight:bold;color:var(--a);text-align:center}.tap{width:200px;height:200px;border-radius:50%;align-self:center;background:#03dac61a;border:2px solid var(--a);color:var(--a);font-size:22px;font-weight:bold;margin:8px}
 #tb{position:fixed;top:12px;left:12px;right:12px;background:#333;padding:12px;border-radius:10px;z-index:99;display:none;border-left:4px solid var(--a)}
+.production{padding:10px 0}.production summary{cursor:pointer;color:var(--a)}.production h4{margin:12px 0 4px}.production fieldset{margin:6px 0;border:1px solid #444;border-radius:8px;padding:8px}.production label,.setting{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}.production input:not([type=checkbox]),.production select,.setting input{width:45%;padding:6px}.production button{padding:6px 10px}.production output{color:var(--a)}#breakbar{display:flex;gap:8px;padding:4px 12px;align-items:center;background:var(--c)}#breakbar button{padding:5px 12px}#remain{margin-left:auto;color:var(--s);font-size:12px}
 </style></head><body>
-<header><b>TIME CALC</b><select id="hs"></select><button id="lb"></button><button id="cg" style="font-size:20px;color:#888">⚙</button></header>
+<header><b>TIME CALC</b><select id="hs"></select><button id="lb"></button><button id="cg" style="font-size:20px;color:#888">⚙</button></header><div id="breakbar"><button id="break"></button><span id="remain"></span></div>
 <main><div id="list"></div><button id="rsb" class="ghost"></button></main>
 <div id="ov"><div id="box"></div></div><div id="tb"></div>
 <script>
@@ -41,14 +42,16 @@ const SH=[{s:360,l:600},{s:840,l:1080},{s:1320,l:120}],detect=()=>{const n=nowMi
 const T={ru:{sh:['1-я смена (06–14)','2-я смена (14–22)','3-я смена (22–06)'],go:'ПРОГНОЗ',obr:'обороты',st:'СТАРТ',set:'НАСТРОЙКИ',rv:'ОБОРОТОВ',sp:'СК/МИН',cl:'ЧИСТКА',sn:'ОТРЕЗКОВ В РУЛОНЕ',ss:'НАЧАТЬ С ОТРЕЗКА',lu:'Учитывать обед',cr:'[ сброс ]',un:'до',fi:'финиш:',tl:'ОБЕД',to:'ВНЕ СМЕНЫ',sg:'Отрезок ',en:'КОНЕЦ РУЛОНА №',cfg:'Настройки',n0:'Не исчезают',n1:'30 секунд',n2:'1 минута',n3:'5 минут',nt:'УВЕДОМЛЕНИЯ ИСЧЕЗАЮТ ЧЕРЕЗ',mc:'КОЛИЧЕСТВО МАШИН',lg:'ЯЗЫК',wl:'Не гасить экран',sa:'Сохранить',ca:'Отмена',ex:'↑ Экспорт машин',im:'↓ Импорт машин',rs:'[ ПОЛНЫЙ СБРОС ]',rq:'Сбросить все настройки и данные?',pk:'Выбор машины',ad:'＋ Сохранить текущую как шаблон',em:'Шаблонов нет',ts:'Измерение скорости',tp:'ТАП',tr:'Сброс',ap:'Применить',th:'Каждый тап = пол-оборота. Пауза 4 с начинает новый замер.',ta:'тапов',wn:'До смены рулона менее 5 минут!',dn:'Рулон готов — пора менять!',lw:'Обед через 5 минут',ew:'Конец смены через 5 минут',ok:'Готово',bn:'Разрешить уведомления',tm:'Время'},
 pl:{sh:['1-sza zmiana (06–14)','2-ga zmiana (14–22)','3-cia zmiana (22–06)'],go:'PROGNOZA',obr:'obroty',st:'START',set:'USTAWIENIA',rv:'OBROTÓW',sp:'PR/MIN',cl:'CZYSZCZENIE',sn:'ODCINKÓW W NAWOJU',ss:'ZACZNIJ OD ODCINKA',lu:'Uwzględnij obiad',cr:'[ reset ]',un:'do',fi:'finisz:',tl:'OBIAD',to:'POZA ZMIANĄ',sg:'Odcinek ',en:'KONIEC NAWOJU nr ',cfg:'Ustawienia',n0:'Nie znikają',n1:'30 sekund',n2:'1 minuta',n3:'5 minut',nt:'POWIADOMIENIA ZNIKAJĄ PO',mc:'LICZBA MASZYN',lg:'JĘZYK',wl:'Nie wygaszaj ekranu',sa:'Zapisz',ca:'Anuluj',ex:'↑ Eksport maszyn',im:'↓ Import maszyn',rs:'[ PEŁNY RESET ]',rq:'Zresetować wszystkie ustawienia i dane?',pk:'Wybór maszyny',ad:'＋ Zapisz bieżącą jako szablon',em:'Brak szablonów',ts:'Pomiar prędkości',tp:'TAP',tr:'Reset',ap:'Zastosuj',th:'Każde tapnięcie = pół obrotu. Przerwa 4 s zaczyna nowy pomiar.',ta:'tapnięć',wn:'Do zmiany nawoju mniej niż 5 minut!',dn:'Nawój gotowy — czas wymieniać!',lw:'Obiad za 5 minut',ew:'Koniec zmiany za 5 minut',ok:'Gotowe',bn:'Zezwól na powiadomienia',tm:'Czas'}};
 const L=()=>g('lang','ru'),t=k=>T[L()][k];
+const tr=(ru,pl)=>L()==='pl'?pl:ru;
+const duration=()=>g('breakMinutes',30);
 const curI=()=>g('sh',0),lunch=()=>{const v=g('lm'+curI(),-1);return v>=0?v:SH[curI()].l};
 const isCmo=m=>/^cmo/i.test(m.name.trim()),seg=m=>isCmo(m)&&m.segmentCount>0;
-const loadM=id=>({id,name:'Машина '+id,totalRevs:5000,speed:100,startTimeMin:360,useLunch:true,cleaningMin:12,segmentCount:0,startSegmentNumber:1,...g('m'+id,{}),id});
+const loadM=id=>({id,name:'Машина '+id,totalRevs:5000,speed:100,startTimeMin:SH[curI()].s,useLunch:true,cleaningMin:12,segmentCount:0,startSegmentNumber:1,...g('m'+id,{}),id});
 // Расписание рулонов — тот же алгоритм, что buildRolls() в Android
 function build(m,lm,ss,ov,now){const d=Math.ceil(m.totalRevs/Math.max(.1,m.speed)),lr=rel(lm,ss),out=[];let cur=m.startTimeMin,ld=false;
 for(let i=0;i<20;i++){let f,hl=false;
 if(ov[i]!=null){f=ov[i];if(!ld&&m.useLunch&&lr<=rel(f,ss))ld=true}
-else{const cr=rel(cur,ss);if(m.useLunch&&!ld&&cr<lr&&cr+d>lr){cur+=30;ld=true;hl=true}f=cur+d}
+else{const cr=rel(cur,ss);if(m.useLunch&&!ld&&cr<lr&&cr+d>lr){cur+=duration();ld=true;hl=true}f=cur+d}
 const fr=rel(f,ss),o=fr>480;out.push({i,f:md(f,1440),hl,o,p:rel(now,ss)>fr});if(o)break;cur=f+m.cleaningMin}
 return out}
 // Только подписи строк (расчёт времени не затрагивается)
@@ -68,6 +71,78 @@ b.querySelector('#x').onclick=close;b.querySelector('#y').onclick=()=>{const v=b
 const lib=()=>g('lib',[]);function upsert(d){const l=lib(),i=l.findIndex(x=>x.name.toLowerCase()===d.name.toLowerCase());i>=0?l[i]=d:l.push(d);sv('lib',l)}
 function exportLib(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(lib(),null,1)],{type:'application/json'}));a.download='time_calculator_machines.json';a.click();toast(t('ok'))}
 function importLib(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const l=JSON.parse(await i.files[0].text());l.forEach(upsert);toast(l.length+' ✓')}catch(e){toast('✗ JSON')}};i.click()}
+// Production counters and yarn estimates are stored per machine slot.
+function productionPanel(el, id) {
+  const title = (ru, pl) => L() === 'pl' ? pl : ru;
+  const totalLabel = title('Готовые рулоны', 'Gotowe nawoje');
+  const goalLabel = title('Цели', 'Cele');
+  const yarnLabel = title('Расчёт нитей', 'Obliczanie przędzy');
+  const key = 'production' + id;
+  const state = () => g(key, {total:0, goals:[], rows:[{},{},{}], count:3, model:0, auto:false, source:''});
+  const summary = el.querySelector('[data-production-summary]');
+  const panel = el.querySelector('[data-production]');
+  function counter(s) {
+    return s.goals.find(goal => goal.id === s.source)?.done ?? s.total;
+  }
+  function refresh(s) {
+    summary.textContent = s.goals.map(goal => (goal.name || goalLabel) + ' ' + goal.done + (goal.target ? '/' + goal.target : '')).join(' · ');
+    panel.querySelector('[data-total]').textContent = totalLabel + ' · ' + s.total;
+    panel.querySelectorAll('[data-result]').forEach((out,i) => {
+      const row = s.rows[i];
+      const num = v => v == null || String(v).trim() === '' ? NaN : Number(String(v).replace(',','.'));
+      const weight = num(row.weight), use = num(row.use), cone = num(row.cone);
+      const used = s.model + (s.auto ? Math.max(0,counter(s)-(row.base ?? counter(s))) : 0);
+      const grams = Math.max(0,weight-cone-used*use);
+      out.textContent = weight>=cone && cone>=0 && use>0 ? (grams/use).toFixed(2)+' '+title('рул.','naw.')+' · '+grams.toFixed(1)+' '+title('г','g') : '—';
+    });
+  }
+  function field(label, key, value, type='text') {
+    return '<label>'+label+'<input data-field="'+key+'" type="'+type+'" '+(type==='number'?'min="0" step="1"':'')+' value="'+esc(value ?? '')+'"></label>';
+  }
+  function render() {
+    const s = state();
+    panel.innerHTML = '<div data-total></div><h4>'+goalLabel+'</h4>'+s.goals.map((goal,i) =>
+      '<fieldset data-goal="'+i+'">'+field(title('Название','Nazwa'),'name',goal.name)+field(title('План','Plan'),'target',goal.target,'number')+
+      field(title('Готово','Gotowe'),'done',goal.done,'number')+'<label><input type="checkbox" data-field="active" '+(goal.active?'checked':'')+'> '+title('Считать рулоны','Licz nawoje')+'</label><button data-remove="'+i+'">×</button></fieldset>').join('')+
+      '<button data-add>＋ '+goalLabel+'</button><h4>'+yarnLabel+'</h4>'+
+      field(title('Число нитей (1–5)','Liczba nici (1–5)'),'count',s.count,'number')+
+      field(title('Смоделировать рулонов','Symuluj nawoje'),'model',s.model,'number')+
+      '<label><input type="checkbox" data-field="auto" '+(s.auto?'checked':'')+'> '+title('Вычитать готовые рулоны','Odejmuj gotowe nawoje')+'</label><label>'+title('Счётчик','Licznik')+'<select data-field="source"><option value="">'+totalLabel+'</option>'+s.goals.map((goal,i)=>'<option value="'+esc(goal.id)+'" '+(goal.id===s.source?'selected':'')+'>'+esc(goal.name||goalLabel+' '+(i+1))+'</option>').join('')+'</select></label>'+
+      s.rows.slice(0,s.count).map((row,i)=>'<fieldset data-row="'+i+'"><legend>'+title('Нить','Nić')+' '+(i+1)+'</legend>'+
+        field(title('Название','Nazwa'),'name',row.name)+field(title('Вес бобины, г','Masa szpuli, g'),'weight',row.weight)+
+        field(title('Расход на рулон, г','Zużycie na nawój, g'),'use',row.use)+field(title('Конус, г','Stożek, g'),'cone',row.cone)+'<output data-result></output></fieldset>').join('');
+    refresh(s);
+  }
+  panel.onchange = e => {
+    const k=e.target.dataset.field;
+    if (!k) return;
+    const s=state(), row=e.target.closest('[data-row]'), goal=e.target.closest('[data-goal]');
+    const obj=row?s.rows[row.dataset.row]:goal?s.goals[goal.dataset.goal]:s;
+    obj[k]= e.target.type==='checkbox'?e.target.checked:e.target.type==='number'?Math.max(0,Math.trunc(+e.target.value)||0):e.target.value;
+    if(row && k==='weight') obj.base=counter(s);
+    if(k==='source'||k==='auto'&&s.auto) s.rows.forEach(r=>{if(k==='source'||r.base==null) r.base=counter(s)});
+    if(k==='count'){s.count=Math.min(5,Math.max(1,s.count));while(s.rows.length<s.count)s.rows.push({})}
+    sv(key,s);
+    if(k==='count'||goal&&k==='name') render(); else refresh(s);
+  };
+  panel.onclick = e => {
+    const s=state();
+    if(e.target.hasAttribute('data-add')) s.goals.push({id:String(Date.now()),name:'',done:0,target:0,active:true});
+    else if(e.target.hasAttribute('data-remove')){
+      if(!confirm(title('Удалить цель?', 'Usunąć cel?')))return;
+      const [removed]=s.goals.splice(+e.target.dataset.remove,1);
+      if(removed.id===s.source){s.source='';s.rows.forEach(r=>r.base=s.total)}
+    } else return;
+    sv(key,s);render();
+  };
+  render();
+  return () => {
+    const s=state();s.total++;
+    s.goals.forEach(goal=>{if(goal.active){goal.done++;if(goal.done===goal.target)notify(goal.name||goalLabel,String(goal.done),'goal'+id+goal.id)}});
+    sv(key,s);render();
+  };
+}
+
 // ---- card
 function Card(id){
 const el=document.createElement('div');el.className='card';el.dataset.id=id;
@@ -75,13 +150,21 @@ let m=loadM(id),ovr=g('ov'+id,{}),act=g('ta'+id,false),wn=null;
 el.innerHTML=`<div class="r A"><span class="h">⠿</span><input class="nm" data-k="name" autocomplete="off"><button data-k="pick" style="width:36px;flex:none">▾</button><input class="cr" data-k="cur" type="number" inputmode="decimal" placeholder="${t('obr')}"><button class="pg" data-k="go">${t('go')}</button><button class="ghost" data-k="ex" style="width:30px;flex:none;font-size:18px">▸</button></div>
 <div class="r" style="height:38px;margin-top:4px"><span class="tm" data-k="tm">--:--:--</span><small data-k="rv" style="color:var(--h)"></small><span style="flex:1"></span><small data-k="ul">${t('un')}</small><b data-k="et" style="font-size:18px"></b></div>
 <div class="r" style="justify-content:flex-end"><small style="color:var(--h)">${t('fi')}</small><b data-k="lr" style="color:var(--s)"></b></div>
-<div data-k="xp" hidden><hr><div class="r" style="gap:8px"><div class="f"><label>${t('st')}</label><button data-k="stb"></button></div><div class="f"><label>&nbsp;</label><button data-k="pb" style="font-size:12px">${t('set')} ▾</button></div></div>
+<small data-production-summary></small><div data-k="xp" hidden><hr><div class="r" style="gap:8px"><div class="f"><label>${t('st')}</label><button data-k="stb"></button></div><div class="f"><label>&nbsp;</label><button data-k="pb" style="font-size:12px">${t('set')} ▾</button></div></div>
 <div class="r" data-k="pp" hidden style="margin-top:8px"><div class="f"><label>${t('rv')}</label><input data-k="rev" type="number" inputmode="numeric"></div><div class="f"><label>${t('sp')}</label><input data-k="spd" inputmode="decimal"></div><div class="f"><label>${t('cl')}</label><input data-k="cln" type="number" inputmode="numeric"></div></div>
 <div class="r" data-k="sp2" hidden style="margin-top:8px"><div class="f"><label style="color:var(--p)">${t('sn')}</label><input data-k="sn" type="number" inputmode="numeric" style="color:var(--p)"></div><div class="f"><label style="color:var(--p)">${t('ss')}</label><select data-k="ssel" style="color:var(--p)"></select></div></div>
-<div class="r" style="height:48px;margin:6px 0"><label class="lu"><input type="checkbox" data-k="lu"> ${t('lu')}</label><button class="ghost" data-k="clr">${t('cr')}</button></div><div data-k="list"></div></div>`;
+<div class="r" style="height:48px;margin:6px 0"><label class="lu"><input type="checkbox" data-k="lu"> ${t('lu')}</label><button class="ghost" data-k="clr">${t('cr')}</button></div><label data-k="direction" class="lu"><input type="checkbox" data-k="reverse"> ${tr('Обратный счётчик','Licznik wsteczny')}</label><details class="production"><summary>${tr('Цели и нити','Cele i przędza')}</summary><div data-production></div></details><div data-k="list"></div></div>`;
 const q=k=>el.querySelector('[data-k='+k+']'),saveM=()=>sv('m'+id,m),saveO=()=>sv('ov'+id,ovr),rolls=()=>build(m,lunch(),SH[curI()].s,ovr,nowMin());
-function fix(){const s=SH[curI()].s;if([360,840,1320].includes(m.startTimeMin)&&m.startTimeMin!==s){m.startTimeMin=s;saveM()}}
-function fill(){q('name').value=m.name;q('rev').value=m.totalRevs;q('spd').value=m.speed;q('cln').value=m.cleaningMin;q('lu').checked=m.useLunch;q('stb').textContent=ft(m.startTimeMin);
+const countRoll=productionPanel(el,id);
+let target=g('target'+id,null);
+function rememberTarget(index,minutes){
+ const end=new Date();
+ end.setSeconds(0,0);
+ end.setMinutes(end.getMinutes()+minutes);
+ target={index,end:end.getTime()};sv('target'+id,target);
+}
+
+function fill(){q('direction').hidden=!isCmo(m);q('reverse').checked=!!m.reverse;q('rev').previousElementSibling.textContent=isCmo(m)?tr('ОБ./ОТРЕЗОК','OBR./ODCINEK'):t('rv');q('name').value=m.name;q('rev').value=m.totalRevs;q('spd').value=m.speed;q('cln').value=m.cleaningMin;q('lu').checked=m.useLunch;q('stb').textContent=ft(m.startTimeMin);
 q('sn').value=m.segmentCount||'';const c=Math.max(m.segmentCount,1);q('ssel').innerHTML=Array.from({length:c},(_,i)=>`<option ${i+1===Math.min(m.startSegmentNumber,c)?'selected':''}>${i+1}</option>`).join('');q('sp2').hidden=!(isCmo(m)&&!q('xp').hidden)}
 function setOv(i,f){ovr[i]=f;for(const k in ovr)if(+k>i)delete ovr[k];saveO()}
 function reset(){q('tm').textContent='--:--:--';q('tm').className='tm';q('rv').textContent=''}
@@ -89,24 +172,39 @@ function recalc(){const rs=rolls(),cm=seg(m),lst=q('list');lst.innerHTML='';
 rs.forEach(r=>{const d=document.createElement('div');d.className='rl';d.style.opacity=(r.p||r.o)?0.35:1;let lb='№'+(r.i+1),cl='';
 if(cm){const s=label(m,r.i);lb=s.end?t('en')+s.roll:t('sg')+s.n;cl=s.end?'color:var(--a)':'color:var(--p)'}
 d.innerHTML=`<b style="${cl}">${lb}</b><span class="tg">${r.hl?`<i style="color:var(--w)">${t('tl')}</i>`:''}${r.o&&!r.p?`<i style="color:var(--r)">${t('to')}</i>`:''}</span><button class="rt">${ft(r.f)}</button>`;
-d.querySelector('.rt').onclick=()=>pickTime(r.f,v=>{setOv(r.i,v);recalc()});lst.append(d)});
-const nx=rs.find(r=>!r.p),la=rs.filter(r=>!r.o).pop();q('et').textContent=act&&nx?ft(nx.f):'';q('ul').hidden=!(act&&nx);q('lr').textContent=la?ft(la.f):''}
-function finish(msg){act=false;sv('ta'+id,false);el.classList.remove('on');reset();if(msg)notify(msg[0]+' '+m.name,msg[1],'d'+id);recalc()}
-function tick(){if(!act||!Object.keys(ovr).length)return;const tg=rolls().find(r=>!r.p);if(!tg)return finish();
-let d=tg.f*60-nowSec();if(Math.abs(d)>43200)d+=d<0?86400:-86400;if(d<=0)return finish(['🔔',t('dn')]);
+d.querySelector('.rt').onclick=()=>pickTime(r.f,v=>{setOv(r.i,v);if(act&&target?.index===r.i)rememberTarget(r.i,md(v-nowMin(),1440));recalc()});lst.append(d)});
+const nx=rs.find(r=>!r.p),la=rs.filter(r=>!r.o).pop();q('et').textContent=act&&nx?ft(nx.f):'';q('ul').hidden=!(act&&nx);const lastRoll=cm?rs.filter(r=>!r.o&&label(m,r.i).end).pop():la;q('lr').textContent=lastRoll?ft(lastRoll.f):'—';if(act&&target){q('et').textContent=ft(new Date(target.end).getHours()*60+new Date(target.end).getMinutes());q('ul').hidden=false}}
+function finish(msg){target=null;localStorage.removeItem('target'+id);act=false;sv('ta'+id,false);el.classList.remove('on');reset();if(msg)notify(msg[0]+' '+m.name,msg[1],'d'+id);recalc()}
+function tick(){
+ if(!act)return;
+ if(!g('ta'+id,false)){finish();return}
+ target=g('target'+id,null);
+ if(!target){const tg=rolls().find(r=>!r.p);if(!tg||!Object.keys(ovr).length)return finish();rememberTarget(tg.i,md(tg.f-nowMin(),1440))}
+ const tg={i:target.index},d=Math.ceil((target.end-Date.now())/1000);
+ if(d<=0){
+   const whole=!seg(m)||label(m,tg.i).end;
+   sv('completed'+id,{index:tg.i,end:target.end});
+   finish(['🔔',whole?t('dn'):tr('Пора пустить колор','Czas włączyć kolor')]);
+   if(whole)countRoll();
+   return;
+ }
 if(d<300&&wn!==tg.i){wn=tg.i;notify('⏰ '+m.name,t('wn'),'w'+id)}if(d>300)wn=null;
 q('tm').textContent=fc(d);q('tm').className='tm '+(d<=300?'warn':'run');
-q('rv').textContent='~'+Math.max(0,Math.min(m.totalRevs,m.totalRevs-Math.round(d/60*m.speed)))+' об'}
-function go(){const cur=Math.trunc(parseFloat(String(q('cur').value).replace(',','.')))||3,tot=m.totalRevs;if(cur>=tot)return;
+const left=Math.max(0,Math.min(m.totalRevs,Math.round(d/60*m.speed)));q('rv').textContent='~'+(isCmo(m)&&m.reverse?left:m.totalRevs-left)+' '+tr('об','obr.')}
+function go(){const raw=q('cur').value,tot=m.totalRevs;
+const value=Number(raw),cur=raw&&isCmo(m)&&m.reverse?tot-value:value;
+if(!Number.isInteger(cur)||cur<0||cur>=tot){toast(tr('Проверьте показание счётчика','Sprawdź wskazanie licznika'));return}
 if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
 const n=nowMin(),rt=Math.ceil((tot-cur)/Math.max(.1,m.speed)),ss=SH[curI()].s,lm=lunch();let f=(n+rt)%1440;
-if(m.useLunch){const nr=rel(n,ss),lr=rel(lm,ss);if(nr<lr&&nr+rt>lr)f=(f+30)%1440}
-setOv(Math.max(0,rolls().findIndex(r=>!r.p)),f);q('cur').value='';act=true;sv('ta'+id,true);el.classList.add('on');wlock();recalc();tick()}
+if(m.useLunch){const nr=rel(n,ss),lr=rel(lm,ss);if(nr<lr&&nr+rt>lr)f=(f+duration())%1440}
+const completed=g('completed'+id,null), schedule=rolls();
+const next=schedule.find(r=>!r.p && !(completed && completed.index===r.i && Math.floor(completed.end/60000)===Math.floor(Date.now()/60000)));
+const index=next?.i ?? 0;setOv(index,f);rememberTarget(index,rt+(f===md(n+rt,1440)?0:duration()));wn=null;q('cur').value='';act=true;sv('ta'+id,true);el.classList.add('on');wlock();recalc();tick()}
 function picker(){const l=lib().slice().sort((a,b)=>a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
-const b=modal(`<h3>${t('pk')}</h3>${l.length?l.map((d,i)=>`<div class="li" data-i="${i}"><div><b>${esc(d.name)}</b><small>${d.totalRevs} · ${d.speed} · ${d.cleaningMin}</small></div><button class="x" data-d="${i}">🗑</button></div>`).join(''):`<p>${t('em')}</p>`}<button class="b" id="sa">${t('ad')}</button>`);
-b.querySelectorAll('.li').forEach(e=>e.onclick=()=>{const d=l[e.dataset.i];m={...m,name:d.name,totalRevs:d.totalRevs,speed:d.speed,cleaningMin:d.cleaningMin,useLunch:d.useLunch,segmentCount:d.segmentCount||0,startSegmentNumber:d.startSegmentNumber||1};ovr={};saveM();saveO();fill();recalc();close()});
+const b=modal(`<h3>${t('pk')}</h3>${l.length?l.map((d,i)=>`<div class="li" data-i="${i}"><div><b>${esc(d.name)}</b><small>${esc(d.totalRevs)} · ${esc(d.speed)} · ${esc(d.cleaningMin)}</small></div><button class="x" data-d="${i}">🗑</button></div>`).join(''):`<p>${t('em')}</p>`}<button class="b" id="sa">${t('ad')}</button>`);
+b.querySelectorAll('.li').forEach(e=>e.onclick=()=>{const d=l[e.dataset.i];finish();m={...m,name:d.name,totalRevs:d.totalRevs,speed:d.speed,cleaningMin:d.cleaningMin,useLunch:d.useLunch,reverse:!!d.reverse,segmentCount:d.segmentCount||0,startSegmentNumber:d.startSegmentNumber||1};ovr={};saveM();saveO();fill();recalc();close()});
 b.querySelectorAll('[data-d]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();sv('lib',lib().filter(x=>x.name!==l[e.dataset.d].name));picker()});
-b.querySelector('#sa').onclick=()=>{upsert({name:m.name,totalRevs:m.totalRevs,speed:m.speed,cleaningMin:m.cleaningMin,useLunch:m.useLunch,segmentCount:m.segmentCount,startSegmentNumber:m.startSegmentNumber});close();toast(m.name+' ✓')}}
+b.querySelector('#sa').onclick=()=>{upsert({name:m.name,totalRevs:m.totalRevs,speed:m.speed,cleaningMin:m.cleaningMin,useLunch:m.useLunch,reverse:!!m.reverse,segmentCount:m.segmentCount,startSegmentNumber:m.startSegmentNumber});close();toast(m.name+' ✓')}}
 function tapDlg(){let tt=[],last=0,stale=false,to;const b=modal(`<h3>${t('ts')}</h3><div class="big" id="sv">--</div><div id="tc" style="text-align:center;color:var(--s)">0 ${t('ta')}</div><button class="tap" id="tap">${t('tp')}</button><small style="text-align:center">${t('th')}</small><div class="r"><button class="b" id="trs">${t('tr')}</button><button class="b p" id="tok">${t('ap')}</button></div>`);
 const calc=()=>tt.length<2?0:(tt.length-1)*30000/(tt[tt.length-1]-tt[0]),upd=()=>{b.querySelector('#sv').textContent=last?Math.round(last*10)/10:'--';b.querySelector('#tc').textContent=tt.length+' '+t('ta')};
 b.querySelector('#tap').onclick=()=>{if(stale){tt=[];stale=false}tt.push(performance.now());const c=calc();if(c)last=c;upd();clearTimeout(to);to=setTimeout(()=>stale=true,4000)};
@@ -114,6 +212,7 @@ b.querySelector('#trs').onclick=()=>{tt=[];last=0;stale=false;upd()};
 b.querySelector('#tok').onclick=()=>{const v=tt.length>=2?calc():last;if(v>.1){m.speed=Math.round(v*10)/10;saveM();fill();recalc()}clearTimeout(to);close()}}
 // listeners
 const on=(k,ev,f)=>q(k)[ev]=f;
+on('reverse','onchange',e=>{m.reverse=e.target.checked;saveM()});
 on('name','oninput',e=>{m.name=e.target.value;saveM();fill();recalc()});
 on('rev','oninput',e=>{const v=parseInt(e.target.value);if(v>0){m.totalRevs=v;saveM();recalc()}});
 on('spd','oninput',e=>{const v=parseFloat(e.target.value.replace(',','.'));if(v>0){m.speed=Math.max(.1,v);saveM();recalc()}});
@@ -123,21 +222,23 @@ on('ssel','onchange',e=>{m.startSegmentNumber=e.target.selectedIndex+1;saveM();r
 on('lu','onchange',e=>{m.useLunch=e.target.checked;if(!act){ovr={};saveO()}saveM();recalc()});
 on('ex','onclick',()=>{const h=q('xp').hidden=!q('xp').hidden;q('ex').textContent=h?'▸':'▾';fill()});
 on('pb','onclick',()=>{const h=q('pp').hidden=!q('pp').hidden;q('pb').textContent=t('set')+(h?' ▾':' ▴')});
-on('stb','onclick',()=>pickTime(m.startTimeMin,v=>{m.startTimeMin=v;ovr={};saveM();saveO();fill();recalc()}));
-on('clr','onclick',()=>{ovr={};saveO();finish()});on('go','onclick',go);on('pick','onclick',picker);
+on('stb','onclick',()=>pickTime(m.startTimeMin,v=>{finish();m.startTimeMin=v;ovr={};saveM();saveO();fill();recalc()}));
+on('clr','onclick',()=>{ovr={};localStorage.removeItem('completed'+id);saveO();finish()});on('go','onclick',go);on('pick','onclick',picker);
 {const s=q('spd');let lp;s.addEventListener('pointerdown',()=>lp=setTimeout(tapDlg,600));['pointerup','pointerleave','pointercancel'].forEach(e=>s.addEventListener(e,()=>clearTimeout(lp)))}
 {const h=el.querySelector('.h');h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);el.classList.add('drag');const L=$('#list');
 h.onpointermove=ev=>{const nx=[...L.children].filter(x=>x!==el).find(x=>{const r=x.getBoundingClientRect();return ev.clientY<r.top+r.height/2});L.insertBefore(el,nx||null)};
 h.onpointerup=h.onpointercancel=()=>{el.classList.remove('drag');h.onpointermove=h.onpointerup=h.onpointercancel=null;sv('order',[...L.children].map(x=>+x.dataset.id))}}}
-fix();fill();if(act)el.classList.add('on');recalc();
-return{el,id,tick,sync(){fix();fill();recalc()},applyShift(i){m.startTimeMin=SH[i].s;ovr={};saveM();saveO();act=false;sv('ta'+id,false);el.classList.remove('on');reset();fill();recalc()},recalc,any:()=>act}}
+fill();if(act)el.classList.add('on');recalc();
+return{el,id,tick,sync(){fill();recalc();tick()},alignStart(){if(!act&&[360,840,1320].includes(m.startTimeMin)){m.startTimeMin=SH[curI()].s;saveM()}fill();recalc()},applyShift(i){localStorage.removeItem('completed'+id);localStorage.removeItem('target'+id);target=null;m.startTimeMin=SH[i].s;ovr={};saveM();saveO();act=false;sv('ta'+id,false);el.classList.remove('on');reset();fill();recalc()},recalc,any:()=>act}}
 // ---- global
-function setShift(i,manual){sv('sh',i);if(!g('lc'+i,false))sv('lm'+i,SH[i].l);$('#lb').textContent=ft(lunch());$('#hs').value=i;cards.forEach(c=>manual?c.applyShift(i):c.sync())}
+function setShift(i,manual){sv('sh',i);$('#lb').textContent=ft(lunch());$('#hs').value=i;cards.forEach(c=>manual?c.applyShift(i):c.alignStart())}
 function applyLang(){document.documentElement.lang=L();const s=$('#hs');s.innerHTML=t('sh').map((x,i)=>`<option value="${i}">${x}</option>`).join('');s.value=curI();$('#rsb').textContent=t('rs')}
-function rebuild(){const n=g('mc',3),Ls=$('#list');Ls.innerHTML='';cards.length=0;const o=g('order',[]).filter(i=>i>=1&&i<=n);for(let i=1;i<=n;i++)if(!o.includes(i))o.push(i);sv('order',o);o.forEach(id=>{const c=Card(id);cards.push(c);Ls.append(c.el)})}
+function rebuild(){const n=g('mc',3),Ls=$('#list');Ls.innerHTML='';cards.length=0;const o=g('order',[]).filter(i=>i>=1&&i<=n);for(let i=1;i<=n;i++)if(!o.includes(i))o.push(i);o.forEach(id=>{const c=Card(id);cards.push(c);Ls.append(c.el)})}
 let lock;async function wlock(){if(!g('wl',true)||lock||!navigator.wakeLock||document.hidden)return;try{lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}catch(e){}}
 function settings(){let mc=g('mc',3);const b=modal(`<h3>${t('cfg')}</h3><label>${t('nt')}</label>${[0,3e4,6e4,3e5].map((v,i)=>`<label class="rd"><input type="radio" name="nt" value="${v}" ${g('nt',0)===v?'checked':''}> ${t('n'+i)}</label>`).join('')}
-<label>${t('mc')}</label><div class="r"><button class="b" id="mm">−</button><b id="mv" style="flex:1;text-align:center;font-size:22px">${mc}</b><button class="b" id="mp">+</button></div>
+<label class="setting">${tr('Обед, мин','Obiad, min')}<input id="duration" type="number" min="1" max="180" required value="${duration()}"></label>
+<label class="setting">${tr('Напомнить до конца смены, мин','Powiadom przed końcem zmiany, min')}<input id="warning" type="number" min="0" max="480" required value="${g('shiftWarning',5)}"></label>
+<label class="setting">${tr('Медленные обороты','Wolne obroty')}<input id="slow" type="time" value="${g('slow'+curI(),'')}"></label><label>${t('mc')}</label><div class="r"><button class="b" id="mm">−</button><b id="mv" style="flex:1;text-align:center;font-size:22px">${mc}</b><button class="b" id="mp">+</button></div>
 <label>${t('lg')}</label><select id="lg" class="b"><option value="ru">Русский</option><option value="pl">Polski</option></select>
 <label class="rd"><input type="checkbox" id="wl" ${g('wl',true)?'checked':''}> ${t('wl')}</label><button class="b" id="nb">${t('bn')}</button>
 <div class="r"><button class="b" id="ex">${t('ex')}</button><button class="b" id="im">${t('im')}</button></div><div class="r" style="margin-top:8px"><button class="b" id="x">${t('ca')}</button><button class="b p" id="y">${t('sa')}</button></div>`);
@@ -145,17 +246,31 @@ const v=b.querySelector('#mv');b.querySelector('#lg').value=L();
 b.querySelector('#mm').onclick=()=>{if(mc>1)v.textContent=--mc};b.querySelector('#mp').onclick=()=>{if(mc<10)v.textContent=++mc};
 b.querySelector('#nb').onclick=()=>'Notification' in window?Notification.requestPermission().then(p=>toast(p)):toast('—');
 b.querySelector('#ex').onclick=exportLib;b.querySelector('#im').onclick=importLib;b.querySelector('#x').onclick=close;
-b.querySelector('#y').onclick=()=>{sv('nt',+b.querySelector('input[name=nt]:checked').value);sv('wl',b.querySelector('#wl').checked);const nl=b.querySelector('#lg').value,ch=nl!==L()||mc!==g('mc',3);sv('lang',nl);sv('mc',mc);close();applyLang();if(ch)rebuild();wlock()}}
+b.querySelector('#y').onclick=()=>{if(!$('#duration').reportValidity()||!$('#warning').reportValidity())return;
+sv('breakMinutes',+$('#duration').value);sv('shiftWarning',+$('#warning').value);sv('slow'+curI(),$('#slow').value);sv('nt',+b.querySelector('input[name=nt]:checked').value);sv('wl',b.querySelector('#wl').checked);const nl=b.querySelector('#lg').value,ch=nl!==L()||mc!==g('mc',3);sv('lang',nl);sv('mc',mc);close();applyLang();if(ch)rebuild();else cards.forEach(c=>c.recalc());shiftStatus();wlock()}}
 $('#hs').onchange=e=>setShift(+e.target.value,true);
 $('#lb').onclick=()=>pickTime(lunch(),v=>{sv('lm'+curI(),v);sv('lc'+curI(),true);$('#lb').textContent=ft(v);cards.forEach(c=>c.recalc())});
-$('#cg').onclick=settings;$('#rsb').onclick=()=>{if(confirm(t('rq'))){localStorage.clear();location.reload()}};
+$('#cg').onclick=settings;$('#rsb').onclick=()=>{if(confirm(t('rq'))){for(const key of Object.keys(localStorage))if(/^(?:lang|sh|wl|nt|order|mc|lib|shiftWarning|slowAlert|breakMinutes|breakUntil|(?:production|completed|slow|target|m|ov|ta|lm|lc)\d+)$/.test(key))localStorage.removeItem(key);location.reload()}};
+function shiftStatus(){
+ const until=g('breakUntil',0),left=Math.ceil((until-Date.now())/1000);
+ $('#break').textContent=t('tl')+(left>0?' '+fc(left):'');
+ $('#break').disabled=left>0;
+ if(until&&left<=0){localStorage.removeItem('breakUntil');notify(t('tl'),tr('Пора включить машины','Czas włączyć maszyny'),'break')}
+ const remaining=480-rel(nowMin(),SH[curI()].s);
+ $('#remain').textContent=remaining>=0?tr('До конца смены: ','Do końca zmiany: ')+remaining+tr(' мин',' min'):t('to');
+ const slow=g('slow'+curI(),''),day=new Date().toDateString()+' '+curI()+' '+slow;
+ if(remaining>0&&slow===ft(nowMin())&&g('slowAlert','')!==day){sv('slowAlert',day);notify(tr('Медленные обороты','Wolne obroty'),slow,'slow')}
+}
+$('#break').onclick=()=>{sv('breakUntil',Date.now()+duration()*60000);shiftStatus()};
 function shiftEvents(){const i=curI(),s=SH[i].s,n=rel(nowMin(),s),dl=rel(lunch(),s)-n,de=480-n;
 if(dl>=1&&dl<=5&&!al['l'+i]){al['l'+i]=1;notify('🍽 '+t('lw'),ft(lunch()),'lw')}if(dl<0||dl>30)delete al['l'+i];
-if(de>=1&&de<=5&&!al['e'+i]){al['e'+i]=1;notify('⏰ '+t('ew'),ft(s+480),'ew')}if(de<0||de>30)delete al['e'+i]}
+if(de>=1&&de<=g('shiftWarning',5)&&!al['e'+i]){al['e'+i]=1;notify('⏰ '+tr('До конца смены: ','Do końca zmiany: ')+de+tr(' мин',' min'),ft(s+480),'ew')}if(de<=0||de>g('shiftWarning',5))delete al['e'+i]}
 document.addEventListener('click',e=>{ac=ac||new AudioContext();ac.resume&&ac.resume();if(e.target.closest('button')&&navigator.vibrate)navigator.vibrate(8)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const d=detect();if(d!==curI())setShift(d,false);cards.forEach(c=>c.sync());wlock()});
-{const d=detect();sv('sh',d);if(!g('lc'+d,false))sv('lm'+d,SH[d].l)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;cards.forEach(c=>c.sync());wlock()});
+if(localStorage.getItem('sh')===null)sv('sh',detect());
 applyLang();$('#lb').textContent=ft(lunch());rebuild();wlock();
-setInterval(()=>{cards.forEach(c=>c.tick());shiftEvents()},1000);
+let lastDetected=detect();
+function pulse(){const current=detect();if(current!==lastDetected){lastDetected=current;setShift(current,false)}cards.forEach(c=>c.tick());shiftStatus();shiftEvents()}
+pulse();setInterval(pulse,1000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
